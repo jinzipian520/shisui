@@ -42,7 +42,7 @@
 
 ### 用打包好的版本
 
-1. 到 [Releases](../../releases) 下载最新的 `拾穗.exe`
+1. 到 [Releases](../../releases) 下载 `shisui-v0.4-win64.exe`（单文件，51MB）
 2. 双击。首次运行会把用到的浏览器扩展解压到 `%APPDATA%\Glean\extension`
 3. 托盘右键 →「安装浏览器扩展」（只有网页版需要；只用 PC 客户端可以不装）
 4. 打开抖音，照常刷
