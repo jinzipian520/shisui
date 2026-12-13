@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾穗 · 采集探针测试台</title>
+<style>
+  :root{
+    --paper:#f6f4ee; --card:#fffdf8; --ink:#1b1a17; --ink2:#474339; --muted:#8b8378;
+    --line:#e2ddd0; --accent:#1e5b4d; --accent-soft:#e9f1ed; --amber:#b0722f;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+  .wrap{display:grid;grid-template-columns:400px minmax(0,1fr);gap:36px;max-width:1040px;margin:0 auto;padding:28px 24px 80px}
+  header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:8px}
+  h1{font-size:19px;margin:0;letter-spacing:-.01em}
+  h1 span{color:var(--muted);font-weight:400;font-size:12px;font-family:var(--mono);margin-left:8px}
+  .links a{font-size:12px;color:var(--accent);text-decoration:none;margin-left:16px;font-family:var(--mono)}
+  .links a:hover{text-decoration:underline}
+  /* ---- feed ---- */
+  .feed{display:flex;flex-direction:column;gap:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(28,26,23,.05),0 10px 30px -20px rgba(28,26,23,.3);cursor:pointer}
+  .frame{position:relative;aspect-ratio:3/4;background:#111;overflow:hidden}
+  .frame video{width:100%;height:100%;object-fit:cover;display:block}
+  .frame .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.18);border:0;cursor:pointer;color:#fff;font-size:26px;transition:.2s}
+  .frame .play.hide{opacity:0;pointer-events:none}
+  .meta{padding:10px 12px 12px}
+  .meta .t{font-size:13.5px;font-weight:600;line-height:1.45}
+  .meta .a{font-size:11.5px;color:var(--muted);font-family:var(--mono);margin-top:3px}
+  .tagline{position:absolute;left:10px;bottom:10px;font-family:var(--mono);font-size:10px;
+    color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:2px;letter-spacing:.04em}
+  /* ---- panel ---- */
+  .panel{position:sticky;top:24px;align-self:start;max-width:480px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:14px}
+  .box h2{font-size:12px;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 12px;font-weight:500}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px dotted #ece7db;font-size:12.5px}
+  .kv:last-child{border:0}
+  .kv b{font-family:var(--mono);font-size:13px;font-weight:600}
+  .kv .u{color:var(--muted);font-size:10px;margin-left:3px}
+  .big{font-family:var(--mono);font-size:30px;letter-spacing:-.03em;color:var(--accent);line-height:1}
+  .timeline{position:relative;height:12px;background:#efeade;border-radius:2px;margin:10px 0 4px;overflow:hidden}
+  .timeline .seg{position:absolute;top:0;bottom:0;background:var(--accent);opacity:.75}
+  .timeline .head{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--amber)}
+  .tlabel{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .verdict{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:2px;letter-spacing:.06em}
+  .v-high{background:#dcece3;color:#1a5a4a}.v-mid{background:#f2e9da;color:#8a5c1f}
+  .v-weak{background:#eeeae3;color:#7c7466}.v-skipped{background:#e6e3dd;color:#8b8378}
+  .hint{font-size:12px;color:var(--ink2);line-height:1.75}
+  .hint b{color:var(--accent)}
+  .hint code{font-family:var(--mono);background:#f0ece1;padding:1px 4px;border-radius:2px;font-size:11px}
+  .recs{max-height:210px;overflow:auto;font-size:11.5px;font-family:var(--mono)}
+  .rec{display:flex;gap:8px;padding:6px 0;border-bottom:1px dotted #ece7db;align-items:baseline}
+  .rec .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:0 0 6px;margin-top:5px}
+  .rec .n{color:var(--muted)}
+  .empty{color:var(--muted);font-size:12px;padding:6px 0}
+  .btnrow{display:flex;gap:8px;margin-top:12px}
+  button.act{flex:1;border:1px solid var(--line);background:#fff;border-radius:4px;padding:7px 10px;
+    font-size:12px;cursor:pointer;color:var(--ink2);font-family:inherit}
+  button.act:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr}.panel{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>采集探针测试台 <span>probe v0.1 · 逐帧测量</span></h1>
+    <div class="links"><a href="/">← 返回看板</a></div>
+  </header>
+
+  <div class="feed" id="feed">
+    <!-- 1 -->
+    <div class="card" data-e2e="video-card" data-vid="demo-bunny">
+      <div class="frame">
+        <video preload="metadata" playsinline src="/media/bunny.mp4"></video>
+        <button class="play">▶</button>
+        <span class="tagline">33s · 长内容</span>
+      </div>
+      <div class="meta">
+        <div class="t" data-e2e="video-desc">为什么你的复盘没用：只记事实，不记判断</div>
+        <div class="a" data-e2e="video-author">@职场方法论</div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div class="card" data-e2e="video-card" data-vid="demo-sintel">
+      <div class="frame">
+        <video preload="metadata" playsinline src="/media/sintel.mp4"></video>
+        <button class="play">▶</button>
+        <span class="tagline">52s · 长内容</span>
+      </div>
+      <div class="meta">
+        <div class="t" data-e2e="video-desc">沉没成本不该进入当前决策，只看边际</div>
+        <div class="a" data-e2e="video-author">@思维实验室</div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div class="card" data-e2e="video-card" data-vid="demo-flower">
+      <div class="frame">
+        <video preload="metadata" playsinline src="/media/flower.mp4"></video>
+        <button class="play">▶</button>
+        <span class="tagline">5s · 短内容</span>
+      </div>
+      <div class="meta">
+        <div class="t" data-e2e="video-desc">三种镜头语言解释「压迫感」</div>
+        <div class="a" data-e2e="video-author">@影像笔记</div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div class="card" data-e2e="video-card" data-vid="demo-friday">
+      <div class="frame">
+        <video preload="metadata" playsinline src="/media/friday.mp4"></video>
+        <button class="play">▶</button>
+        <span class="tagline">6s · 短内容</span>
+      </div>
+      <div class="meta">
+        <div class="t" data-e2e="video-desc">睡前 4-7-8 呼吸法，实测入睡快了 12 分钟</div>
+        <div class="a" data-e2e="video-author">@睡眠研究所</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="box">
+      <h2>Live Session</h2>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end">
+        <div><div class="big" id="pMedia">0.0</div><div class="tlabel" style="margin-top:4px">已看媒体秒</div></div>
+        <div style="text-align:right"><div class="big" id="pComp" style="font-size:22px">0%</div><div class="tlabel" style="margin-top:4px">进度</div></div>
+      </div>
+      <div class="timeline" id="pTimeline"><div class="head" style="left:0"></div></div>
+      <div class="tlabel"><span id="pTl">0.0</span><span id="pDur">—</span></div>
+      <div style="margin-top:14px">
+        <div class="kv"><span>当前条目</span><b id="pTitle" style="font-weight:500;font-size:11.5px;max-width:60%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">未开始</b></div>
+        <div class="kv"><span>循环次数 loops</span><b id="pLoops">0</b></div>
+        <div class="kv"><span>回退次数 rewinds</span><b id="pRewinds">0</b></div>
+        <div class="kv"><span>倍速 avg_rate</span><b id="pRate">1.00</b></div>
+        <div class="kv"><span>可见占比</span><b id="pVis">—</b></div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>已入库（本次会话）</h2>
+      <div class="recs" id="recs"><div class="empty">还没有记录。播放任意视频 ≥ 3 秒后切换或关闭标签页。</div></div>
+      <div class="btnrow">
+        <button class="act" id="flushAll">立即结算当前会话</button>
+        <button class="act" id="openDash">查看看板</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>怎么试</h2>
+      <div class="hint">
+        · 完整看完 → <b>high</b>（高兴趣，自动进待提炼）<br>
+        · 看 30% 就切走 → <b>mid / weak</b><br>
+        · 3 秒内划走 → <b>skipped</b>（记为滑过，不进有效库）<br>
+        · 拖回去重看一段 → <code>rewinds+1</code>，兴趣分上调<br>
+        · 让它循环播放两轮 → <code>loops+1</code><br>
+        · 切到别的标签页放它继续播 → 可见占比下降，降级为 weak
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.GLEAN_CONFIG = { endpoint: '/ingest', debug: true };
+  window.GLEAN_DEBUG = true;
+</script>
+<script src="/probe.js"></script>
+<script>
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('.card'));
+  var recs = document.getElementById('recs');
+  var count = 0;
+
+  function pauseOthers(except){
+    cards.forEach(function(c){
+      var v = c.querySelector('video');
+      if (v !== except && !v.paused) v.pause();
+    });
+  }
+
+  cards.forEach(function(card){
+    var v = card.querySelector('video');
+    var btn = card.querySelector('.play');
+    function toggle(){
+      if (v.paused) { pauseOthers(v); v.play(); } else { v.pause(); }
+    }
+    btn.addEventListener('click', function(e){ e.stopPropagation(); toggle(); });
+    card.addEventListener('click', toggle);
+    v.addEventListener('play', function(){ btn.classList.add('hide'); pauseOthers(v); });
+    v.addEventListener('pause', function(){ btn.classList.remove('hide'); });
+    v.addEventListener('ended', function(){ btn.classList.remove('hide'); });
+  });
+
+  // 记录回流
+  document.addEventListener('glean:record', function(e){
+    var r = e.detail;
+    if (!r) return;
+    count++;
+    var el = document.createElement('div');
+    el.className = 'rec';
+    el.innerHTML = '<span class="dot"></span><span class="n">' +
+      (r.verdict || '').toUpperCase() + ' · ' + (r.media_played||0).toFixed(1) + 's / ' +
+      (r.duration||0).toFixed(0) + 's · A=' + (r.attention||0).toFixed(2) + '</span>';
+    if (recs.querySelector('.empty')) recs.innerHTML = '';
+    recs.prepend(el);
+    if (count > 30) recs.lastChild && recs.removeChild(recs.lastChild);
+  });
+
+  // 实时面板
+  var elMedia = document.getElementById('pMedia'),
+      elComp  = document.getElementById('pComp'),
+      elTl    = document.getElementById('pTimeline'),
+      elTlA   = document.getElementById('pTl'),
+      elTlB   = document.getElementById('pDur'),
+      elTitle = document.getElementById('pTitle'),
+      elLoops = document.getElementById('pLoops'),
+      elRew   = document.getElementById('pRewinds'),
+      elRate  = document.getElementById('pRate'),
+      elVis   = document.getElementById('pVis');
+
+  function paint(){
+    var s = window.__gleanLive ? window.__gleanLive() : null;
+    if (!s) { elTitle.textContent = '未开始'; return; }
+    elMedia.textContent = s.media_played.toFixed(1);
+    elComp.textContent = Math.round(s.completion * 100) + '%';
+    elTlA.textContent = s.timeline.toFixed(1) + 's';
+    elTlB.textContent = s.duration ? s.duration.toFixed(1) + 's' : '—';
+    elTitle.textContent = s.title || s.item_id;
+    elLoops.textContent = s.loops;
+    elRew.textContent = s.rewinds;
+    elRate.textContent = s.avg_rate.toFixed(2);
+    elVis.textContent = s.visible_ratio ? Math.round(s.visible_ratio * 100) + '%' : '—';
+
+    var dur = s.duration || 1;
+    var html = '<div class="head" style="left:' + Math.min(100, (s.timeline / dur) * 100) + '%"></div>';
+    s.segments.forEach(function(g){
+      var l = Math.min(100, (g[0] / dur) * 100), w = Math.max(0.4, Math.min(100 - l, ((g[1] - g[0]) / dur) * 100));
+      html += '<div class="seg" style="left:' + l + '%;width:' + w + '%"></div>';
+    });
+    elTl.innerHTML = html;
+  }
+  setInterval(paint, 250);
+
+  document.getElementById('flushAll').addEventListener('click', function(){
+    if (window.__gleanFlush) window.__gleanFlush();
+  });
+  document.getElementById('openDash').addEventListener('click', function(){
+    window.open('/', '_blank');
+  });
+
+  // ?auto=1 自动播第一条（用于自动化校验）
+  var q = new URLSearchParams(location.search);
+  if (q.get('auto') === '1') {
+    var v0 = cards[0].querySelector('video');
+    v0.muted = true;
+    v0.play().catch(function(){});
+    if (q.get('at')) { v0.addEventListener('loadedmetadata', function(){ v0.currentTime = parseFloat(q.get('at')); }); }
+  }
+})();
+</script>
+</body>
+</html>

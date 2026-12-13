@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾穗</title>
+<style>
+  :root{--paper:#f6f4ee;--ink:#1b1a17;--ink2:#474339;--muted:#8b8378;--line:#e2ddd0;--accent:#1e5b4d;--amber:#b0722f;
+    --mono:ui-monospace,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{width:330px;margin:0;background:var(--paper);color:var(--ink);
+    font:13px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+  .hd b{font-size:14px;letter-spacing:-.01em}
+  .hd span{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.1em}
+  .st{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink2);font-family:var(--mono)}
+  .dot{width:7px;height:7px;border-radius:50%;background:#c9c2b4}
+  .dot.ok{background:var(--accent);box-shadow:0 0 0 3px rgba(30,91,77,.14)}
+  .dot.bad{background:#a5433a}
+  .body{padding:12px 14px}
+  .kpi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+  .kpi div{background:#fffdf8;padding:8px 10px}
+  .kpi b{display:block;font-family:var(--mono);font-size:17px;letter-spacing:-.02em}
+  .kpi b.a{color:var(--accent)}
+  .kpi span{display:block;font-size:10px;color:var(--muted)}
+  h3{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    margin:16px 0 6px;font-weight:500}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12px;border-bottom:1px dotted #ece7db}
+  .row:last-child{border:0}
+  .row .v{font-family:var(--mono);font-size:11px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+  .row .v.warn{color:var(--amber)}
+  .btns{display:flex;gap:6px;margin-top:10px}
+  button{flex:1;border:1px solid var(--line);background:#fff;border-radius:4px;padding:7px 6px;font-size:11.5px;
+    font-family:inherit;color:var(--ink2);cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--accent);color:var(--accent);background:#eef4f1}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#17493e;color:#fff}
+  .tip{font-size:11px;color:var(--muted);line-height:1.65;margin-top:10px}
+  .tip code{font-family:var(--mono);background:#f0ece1;padding:1px 4px;border-radius:2px}
+  .ft{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--line);background:#fbf9f4}
+</style>
+</head>
+<body>
+  <div class="hd">
+    <div><b>拾穗</b> <span>PROBE 0.2</span></div>
+    <div class="st"><span class="dot" id="dot"></span><span id="st">检测服务…</span></div>
+  </div>
+
+  <div class="body">
+    <div class="kpi">
+      <div><b id="kToday">—</b><span>本次已采</span></div>
+      <div><b id="kTotal" class="a">—</b><span>库内总数</span></div>
+      <div><b id="kHigh">—</b><span>高兴趣</span></div>
+    </div>
+
+    <h3>当前页面识别</h3>
+    <div id="detect"><div class="row"><span>状态</span><span class="v">读取中…</span></div></div>
+
+    <h3>识别不准？点一下教它</h3>
+    <div class="btns">
+      <button id="pickTitle">校准标题</button>
+      <button id="pickAuthor">校准作者</button>
+    </div>
+    <div class="tip">点完按钮回到抖音页面，直接点那条视频的<strong>标题文字</strong>或<strong>作者名</strong>。只做一次，之后同站永久生效。</div>
+  </div>
+
+  <div class="ft">
+    <button class="primary" id="open">打开看板</button>
+    <button id="copy">复制诊断</button>
+  </div>
+
+<script src="popup.js"></script>
+</body>
+</html>

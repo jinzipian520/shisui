@@ -1,0 +1,19 @@
+# 运行依赖（Windows 专用：OCR 走系统自带的 Windows.Media.Ocr）
+pillow>=10
+pystray>=0.19
+
+# Windows Runtime 投影（提供 OcrEngine / SoftwareBitmap / DataWriter 等）
+winrt-runtime>=2.0
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+winrt-Windows.Globalization
+winrt-Windows.Graphics.Imaging
+winrt-Windows.Storage
+winrt-Windows.Storage.Streams
+winrt-Windows.Media.Ocr
+
+# 可选：只有设了 GLEAN_USE_WEBVIEW=1 才用到内嵌 WebView
+# pywebview>=5
+
+# 打包
+# pyinstaller>=6

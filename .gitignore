@@ -1,0 +1,35 @@
+# 构建产物（体积大，一律不入库）
+build/
+build_one/
+build_new/
+build_clean/
+dist/
+dist_one/
+dist_new/
+dist_clean/
+release/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 本地备份 / 开发中间文件
+*.bak-*
+*.before-*.py
+*.before-*.html
+*.ui-baseline.html
+_probe_flush.py
+_probe_src.html
+_build_*.txt
+
+# 示例视频（17MB，CC 授权可自行下载；看板「测试台」需要时放回 media/）
+media/*.mp4
+
+# 系统杂项
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 临时调试图
+_tz.png

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾穗 · 标记</title>
+<style>
+  :root{
+    --bg:#111b19; --bg2:#172422; --fg:#ecf2ef; --fg2:#94a49e;
+    --accent:#6fc7a8; --warn:#dfae63; --line:#21302c;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+    font:12px/1.4 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none;user-select:none;cursor:default}
+  .bar{display:flex;align-items:center;gap:6px;padding:6px 8px 4px;cursor:move}
+  .bar .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:0 0 6px}
+  .bar .t{flex:1;min-width:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+  .bar .x{color:var(--fg2);font-size:11px;padding:1px 4px;border-radius:3px}
+  .bar .x:hover{background:var(--bg2);color:var(--fg)}
+
+  .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 6px 6px}
+  .act{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 0 4px;
+    display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;color:var(--fg2)}
+  .act:hover{border-color:var(--accent);color:var(--accent)}
+  .act:active{transform:translateY(1px)}
+  .act b{font-size:14px;line-height:1;font-weight:400}
+  .act span{font-size:9.5px;letter-spacing:.02em}
+  .act.save b, .act.save:hover{color:var(--accent)}
+  .act.drop b, .act.drop:hover{color:var(--warn)}
+
+  .note{display:none;padding:0 6px 6px}
+  .note.on{display:block}
+  .note input{width:100%;box-sizing:border-box;background:var(--bg2);border:1px solid var(--line);
+    border-radius:6px;padding:5px 7px;color:var(--fg);font:inherit;font-size:11.5px;outline:none}
+  .note input:focus{border-color:var(--accent)}
+  .toast{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:10px;
+    color:var(--accent);opacity:0;transition:opacity .18s ease;pointer-events:none}
+  .toast.on{opacity:1}
+  .idle{padding:10px 12px;color:var(--fg2);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <i class="dot" id="dot"></i>
+  <div class="t" id="ttl">等待视频…</div>
+  <div class="x" id="x" title="收起直到下一个视频">—</div>
+</div>
+
+<div class="acts" id="acts">
+  <div class="act save" data-k="save" title="标记为值得留（1）"><b>★</b><span>留下</span></div>
+  <div class="act" data-k="note" title="记一句话（2）"><b>✎</b><span>记一句</span></div>
+  <div class="act" data-k="point" title="在当前进度打点（3）"><b>⏱</b><span>打点</span></div>
+  <div class="act drop" data-k="drop" title="标记为没价值（4）"><b>✕</b><span>划掉</span></div>
+</div>
+
+<div class="note" id="noteWrap">
+  <input id="note" placeholder="一句话：它到底说了什么" maxlength="60">
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let S = null, hidden = false, quietUntil = 0;
+
+async function pull(){
+  try {
+    const d = await (await fetch('/api/overlay/state', {cache:'no-store'})).json();
+    S = d;
+    if (!d.watching || hidden){
+      $('ttl').textContent = d.watching ? '已收起' : '未在播放';
+      $('dot').style.background = 'var(--fg2)';
+      if (!d.watching) quietUntil = 0;
+      return;
+    }
+    $('dot').style.background = 'var(--accent)';
+    const t = d.title || '(无标题)';
+    $('ttl').textContent = t.length > 16 ? t.slice(0,16) + '…' : t;
+    $('ttl').title = t + (d.author ? '  ' + d.author : '');
+  } catch(e){ $('ttl').textContent = '服务未响应'; $('dot').style.background = 'var(--warn)'; }
+}
+
+async function mark(kind, gist){
+  if (!S || !S.watching) return;
+  try {
+    const r = await fetch('/api/mark', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({kind, gist,
+        title: S.title, author: S.author, item_id: S.item_id,
+        duration: S.duration, position: S.position, media: S.media})});
+    const d = await r.json();
+    toast(d.ok ? {save:'已记下 ★', note:'已记一句', point:'已打点 ⏱', drop:'已划掉'}[kind] : '没记上');
+  } catch(e){ toast('没记上'); }
+}
+
+function toast(msg){
+  const el = $('toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1400);
+}
+
+document.querySelectorAll('.act').forEach(b => b.onclick = () => {
+  const k = b.dataset.k;
+  if (k === 'note'){ $('noteWrap').classList.add('on'); $('note').focus(); return; }
+  mark(k);
+});
+
+$('note').onkeydown = e => {
+  if (e.key === 'Enter'){
+    const v = $('note').value.trim();
+    if (v) mark('note', v);
+    $('note').value = ''; $('noteWrap').classList.remove('on');
+  }
+  if (e.key === 'Escape'){ $('noteWrap').classList.remove('on'); $('note').blur(); }
+};
+
+$('x').onclick = async () => { hidden = true; await fetch('/api/overlay/hide', {method:'POST'}); };
+
+// 拖动：把鼠标位移交给本机程序移动窗口（页面改不了 OS 窗口位置）
+let dragging = false, lastX = 0, lastY = 0, acc = 0, pendX = 0, pendY = 0;
+$('bar').onmousedown = e => { dragging = true; lastX = e.screenX; lastY = e.screenY; e.preventDefault(); };
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  pendX += e.screenX - lastX; pendY += e.screenY - lastY;
+  lastX = e.screenX; lastY = e.screenY;
+  const t = Date.now();
+  if (t - acc > 60){
+    acc = t;
+    const dx = pendX, dy = pendY; pendX = pendY = 0;
+    fetch('/api/overlay/move', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({dx, dy})}).catch(()=>{});
+  }
+});
+window.addEventListener('mouseup', () => { dragging = false; });
+
+document.addEventListener('keydown', e => {
+  if (['1','2','3','4'].includes(e.key) && !$('noteWrap').classList.contains('on')){
+    mark({1:'save',2:'note',3:'point',4:'drop'}[e.key]);
+    if (e.key === '2'){ $('noteWrap').classList.add('on'); $('note').focus(); }
+  }
+});
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+pull();
+setInterval(pull, 800);
+</script>
+</body>
+</html>

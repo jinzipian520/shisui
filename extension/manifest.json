@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "拾穗 · 采集探针",
+  "version": "0.3.0",
+  "description": "记录你在抖音网页版看了哪些视频、每条看了多久。数据只写到本机 127.0.0.1，不上传任何服务器。",
+  "permissions": [
+    "storage",
+    "idle",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "*://*.douyin.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.douyin.com/*"
+      ],
+      "js": [
+        "probe.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "拾穗 · 采集探针"
+  }
+}
